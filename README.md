@@ -1,26 +1,33 @@
-# quest-deadline-guardian
+# Quest Deadline Guardian
 
-Penjaga tenggat quest berbasis **GenLayer**: sebuah Intelligent Contract yang memastikan quest benar-benar selesai sebelum tenggat, dengan menilai bukti penyelesaian yang tidak terstruktur memakai validator AI.
+A small GenLayer app for quest farmers juggling many programs with
+different resets and deadlines.
 
-## Masalah
+- **Contract** (`quest_deadline_guardian.py`): takes a quest
+  description + days remaining, returns `DO_TODAY`, `THIS_WEEK`,
+  `CAN_WAIT`, or `DROP_IT` by validator consensus. Deterministic
+  rules handle free-expires-today and paid-deadline-pressure without
+  an LLM. Only verdict, reason code, and counters are stored.
+- **Frontend** (`index.html`): static page that reads live contract
+  state (`get_last_assessment`, `get_stats`) from Studio Next via
+  genlayer-js and links to the explorer. Open it with any static
+  server, e.g. `npx serve .`
 
-Platform quest dan bounty sering kesulitan memverifikasi dua hal sekaligus: apakah pekerjaan benar-benar selesai sesuai syarat, dan apakah selesai sebelum tenggat. Bukti penyelesaian biasanya berupa tautan, tangkapan layar, atau deskripsi bebas yang tidak bisa dinilai kontrak pintar biasa, sehingga keputusan akhir sering bergantung pada satu penilai manusia yang bisa terlambat atau bias.
+## Deployment
 
-## Cara kerja di GenLayer
+See `deployment.json` (Studio Next, chain 61997). Explorer:
+https://explorer-studio-next.genlayer.com/address/0x152386C36f6388Ab3aCCCD88081f71cbc0a8d8b4
 
-1. Penyelenggara membuat quest berisi syarat penyelesaian, tenggat, dan hadiah yang dikunci di Intelligent Contract.
-2. Peserta mengirim bukti penyelesaian (tautan hasil kerja, deskripsi, atau berkas) sebelum tenggat.
-3. Saat tenggat tercapai — atau saat bukti diajukan — validator AI GenLayer menilai apakah bukti memenuhi syarat quest dan apakah waktu pengajuan masih dalam batas.
-4. Para validator mencapai konsensus melalui Optimistic Democracy GenLayer. Jika lolos, hadiah dilepas ke peserta; jika terlambat atau tidak memenuhi syarat, hadiah dikembalikan ke penyelenggara.
-5. Setiap keputusan dicatat on-chain beserta alasan singkatnya, sehingga dapat diaudit semua pihak.
+## Tests
 
-## Fitur utama
+1. Hard rule: free quest expiring today → `DO_TODAY`.
+2. LLM consensus: months-old program needing a paid NFT mint and
+   real-fund trading → judged by validators (recorded in
+   deployment.json).
 
-- Verifikasi bukti penyelesaian yang tidak terstruktur langsung di dalam kontrak.
-- Penegakan tenggat yang otomatis dan tidak bergantung pada penilai tunggal.
-- Masa tenggang (grace period) dan aturan keterlambatan yang dapat dikonfigurasi per quest.
-- Catatan keputusan transparan: status `ON_TIME`, `LATE`, atau `INCOMPLETE` beserta alasannya.
+## Live app
 
-## Status
-
-Proyek ini adalah rancangan Intelligent Contract GenLayer. Implementasi kontrak dan antarmuka pengguna akan ditambahkan pada tahap berikutnya.
+https://legondary.github.io/quest-deadline-guardian/ — reads live
+contract state without a wallet; the Assess button writes
+`assess_quest` through a browser wallet on Studio Next (chain
+61997, test GEN only, no real funds).

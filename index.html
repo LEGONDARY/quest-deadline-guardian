@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Deadline Guardian — GenLayer</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.5}
+textarea,input{width:100%;padding:10px;margin:6px 0 14px;box-sizing:border-box}
+button{padding:10px 18px;cursor:pointer}
+.card{border:1px solid #ccc;border-radius:12px;padding:16px;margin:16px 0}
+code{word-break:break-all}
+</style>
+</head>
+<body>
+<h1>Quest Deadline Guardian</h1>
+<p>Describe a quest and how many days remain. The GenLayer Intelligent
+Contract returns a priority verdict by validator consensus:
+DO_TODAY, THIS_WEEK, CAN_WAIT, or DROP_IT.</p>
+<div class="card">
+<label>Quest description
+<textarea id="quest" rows="4" placeholder="Free daily check-in, points reward, resets at midnight"></textarea></label>
+<label>Days remaining
+<input id="days" type="number" min="0" value="1"></label>
+<button id="assess">Assess on GenLayer</button>
+<p id="status">Connect a testnet wallet to write; stats below are read live from the contract.</p>
+</div>
+<div class="card">
+<h2>Live contract state</h2>
+<p>Contract: <code id="addr"></code></p>
+<p>Last assessment: <strong id="last">loading…</strong></p>
+<p>Stats: <code id="stats">loading…</code></p>
+<p><a id="explorer" target="_blank" rel="noopener">Open in GenLayer explorer</a></p>
+</div>
+<script type="module">
+import { createClient } from "https://esm.sh/genlayer-js@2.2.0";
+import { studioDevnet } from "https://esm.sh/genlayer-js@2.2.0/chains";
+const CONTRACT = "0x152386C36f6388Ab3aCCCD88081f71cbc0a8d8b4";
+document.getElementById("addr").textContent = CONTRACT;
+document.getElementById("explorer").href =
+  "https://explorer-studio-next.genlayer.com/address/" + CONTRACT;
+const client = createClient({ chain: studioDevnet });
+async function refresh() {
+  try {
+    document.getElementById("last").textContent =
+      await client.readContract({ address: CONTRACT, functionName: "get_last_assessment", args: [] });
+    document.getElementById("stats").textContent =
+      await client.readContract({ address: CONTRACT, functionName: "get_stats", args: [] });
+  } catch (e) {
+    document.getElementById("last").textContent = "read failed: " + e.message;
+  }
+}
+refresh();
+document.getElementById("assess").onclick = async () => {
+  const status = document.getElementById("status");
+  if (!window.ethereum) { status.textContent = "No wallet found. Install a testnet wallet, or call assess_quest from GenLayer Studio."; return; }
+  if (!document.getElementById("quest").value.trim()) { status.textContent = "Write a description first."; return; }
+  try {
+    status.textContent = "Connecting wallet…";
+    const [account] = await window.ethereum.request({ method: "eth_requestAccounts" });
+    const writeClient = createClient({ chain: studioDevnet, account, provider: window.ethereum });
+    try { await writeClient.connect("studioDevnet"); } catch (e) { /* wallet may already be on Studio Next (61997) */ }
+    status.textContent = "Approve the assess_quest transaction in your wallet (testnet, no real funds).";
+    const hash = await writeClient.writeContract({
+      address: CONTRACT,
+      functionName: "assess_quest",
+      args: [document.getElementById("quest").value.trim(), BigInt(document.getElementById("days").value || "0")],
+      value: 0n,
+    });
+    status.textContent = "Transaction sent: " + hash + " — waiting for validator consensus…";
+    await writeClient.waitForTransactionReceipt({ hash, waitUntil: "finalized", interval: 5000, retries: 60 });
+    status.textContent = "Finalized: " + hash;
+    await refresh();
+  } catch (e) {
+    status.textContent = "Write failed: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
