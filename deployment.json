@@ -1,21 +1,21 @@
 {
   "network": "GenLayer Studio Next (studio-devnet, chain 61997)",
   "deployer": "0x071F112Dd741045Bda6Bc4D951ee2cC623A61Df9",
-  "contractAddress": "0x152386C36f6388Ab3aCCCD88081f71cbc0a8d8b4",
-  "deployTx": "0xd4a854ffafa0f57632338747c159d4f71b2a0ef2a350fc0e3ed21d56670404e2",
+  "contractAddress": "0xC87608988CaE01DB52CC519EB2b36c6b86f9EbC3",
+  "deployTx": "0xf1353bfb5a6f4b05b70d5730c0d27ca52a5ec0d4538264ae56b3b607c4a2624b",
   "tests": [
     {
-      "label": "HARD",
-      "tx": "0x92cfbb6ad2d5b5f1e1c8c66d306e9b4fb49ab67cba2cd0ad11474a7d20a843d6",
+      "label": "NEGATED_DEPOSIT_FREE_TODAY",
+      "tx": "0x505223e1c8808ea4c3c1cc9ce6459eaa6912398fa0a00953e13f1ac78d7a564e",
       "last": "DO_TODAY|hard_rule_free_expires_today"
     },
     {
-      "label": "LLM",
-      "tx": "0x96cce98f1990e5a241a78e677b3bc8e7fef63376f12aa5d4282f4bf0b0d352ff",
-      "last": "DROP_IT|llm_consensus_classification"
+      "label": "AFFIRMATIVE_DEPOSIT_TODAY",
+      "tx": "0x9b66d2b22543ea2c34eef6a47e1ed1e8aff3085cdd9419c8cab64b3903f6ed41",
+      "last": "DROP_IT|hard_rule_paid_deadline_pressure"
     }
   ],
-  "finalLast": "DROP_IT|llm_consensus_classification",
+  "finalLast": "DROP_IT|hard_rule_paid_deadline_pressure",
   "finalStats": "total=2,do_today=1,this_week=0,can_wait=0,drop_it=1",
-  "deployedAt": "2026-12-13T23:23:37.658Z"
+  "deployedAt": "2026-12-15T04:27:44.371Z"
 }

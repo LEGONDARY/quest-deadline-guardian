@@ -6,8 +6,11 @@ different resets and deadlines.
 - **Contract** (`quest_deadline_guardian.py`): takes a quest
   description + days remaining, returns `DO_TODAY`, `THIS_WEEK`,
   `CAN_WAIT`, or `DROP_IT` by validator consensus. Deterministic
-  rules handle free-expires-today and paid-deadline-pressure without
-  an LLM. Only verdict, reason code, and counters are stored.
+  rules handle free-expires-today and affirmative paid-deadline
+  pressure without an LLM; negated mentions ("no deposit
+  required") never trigger the paid shortcut, and ambiguous cases
+  go to semantic validator consensus. Only verdict, reason code,
+  and counters are stored.
 - **Frontend** (`index.html`): static page that reads live contract
   state (`get_last_assessment`, `get_stats`) from Studio Next via
   genlayer-js and links to the explorer. Open it with any static
@@ -16,14 +19,15 @@ different resets and deadlines.
 ## Deployment
 
 See `deployment.json` (Studio Next, chain 61997). Explorer:
-https://explorer-studio-next.genlayer.com/address/0x152386C36f6388Ab3aCCCD88081f71cbc0a8d8b4
+https://explorer-studio-next.genlayer.com/address/0xC87608988CaE01DB52CC519EB2b36c6b86f9EbC3
 
 ## Tests
 
-1. Hard rule: free quest expiring today → `DO_TODAY`.
-2. LLM consensus: months-old program needing a paid NFT mint and
-   real-fund trading → judged by validators (recorded in
-   deployment.json).
+1. Hard rule: free quest due today, "no deposit required" →
+   `DO_TODAY`.
+2. Hard rule: quest due today, affirmative "deposit required" →
+   `DROP_IT`.
+3. Local negation routing: `python3 test_negation.py`.
 
 ## Live app
 

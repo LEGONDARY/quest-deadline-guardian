@@ -14,12 +14,63 @@ from genlayer import *
 #   CAN_WAIT   - low pressure, do it when idle
 #   DROP_IT    - cost/effort clearly beats the plausible reward
 #
-# A deterministic rule handles the obvious case (deadline today
-# with a stated reward) without an LLM. Everything else is judged
-# against explicit criteria. Only the verdict, a reason code, and
-# counters are stored; quest text stays off-chain.
+# A deterministic rule handles the obvious cases without an LLM,
+# but the paid shortcut fires only for an affirmative payment
+# requirement. A negated or ambiguous mention ("no deposit
+# required") is not a payment requirement: a free quest due today
+# still returns DO_TODAY, and anything ambiguous is judged by
+# semantic validator consensus. Only the verdict, a reason code,
+# and counters are stored; quest text stays off-chain.
 
 VERDICTS = ("DO_TODAY", "THIS_WEEK", "CAN_WAIT", "DROP_IT")
+
+PAID_REQUIREMENT_MARKERS = (
+    "deposit required",
+    "requires a deposit",
+    "must deposit",
+    "deposit to claim",
+    "deposit to earn",
+    "payment required",
+    "must pay",
+    "pay a fee",
+    "pay $",
+    "fee required",
+    "buy an nft",
+    "mint an nft for $",
+)
+
+NEGATION_CUES = (
+    "no deposit",
+    "no payment",
+    "no fee",
+    "not required",
+    "isn't required",
+    "is not required",
+    "do not need",
+    "don't need",
+    "no need to",
+    "without",
+    "optional",
+    "maybe",
+    "might",
+)
+
+
+def _marker_is_affirmative(lowered: str, marker: str) -> bool:
+    start = 0
+    while True:
+        idx = lowered.find(marker, start)
+        if idx < 0:
+            return False
+        window = lowered[max(0, idx - 48): idx + len(marker) + 24]
+        negated = False
+        for cue in NEGATION_CUES:
+            if cue in window:
+                negated = True
+                break
+        if not negated:
+            return True
+        start = idx + len(marker)
 
 
 class QuestDeadlineGuardian(gl.Contract):
@@ -63,10 +114,19 @@ class QuestDeadlineGuardian(gl.Contract):
             raise gl.vm.UserError("quest_description is too long; use at most 1200 characters")
 
         lowered = text.lower()
-        # Deterministic urgency: expires today and asks for money.
-        if days_remaining == u256(0) and ("deposit" in lowered or "pay " in lowered):
+        # Deterministic urgency. The paid shortcut needs an
+        # affirmative payment requirement; a negated mention such
+        # as "no deposit required" must not trigger it. If the
+        # text claims both free entry and an affirmative payment
+        # requirement, it is ambiguous and goes to consensus.
+        affirmative_paid = False
+        for marker in PAID_REQUIREMENT_MARKERS:
+            if _marker_is_affirmative(lowered, marker):
+                affirmative_paid = True
+                break
+        if days_remaining == u256(0) and affirmative_paid and "free" not in lowered:
             return self._record("DROP_IT", "hard_rule_paid_deadline_pressure")
-        if days_remaining == u256(0) and "free" in lowered:
+        if days_remaining == u256(0) and "free" in lowered and not affirmative_paid:
             return self._record("DO_TODAY", "hard_rule_free_expires_today")
 
         def get_input() -> str:
@@ -82,7 +142,9 @@ class QuestDeadlineGuardian(gl.Contract):
             "reward is speculative. DROP_IT if it requires a deposit, "
             "identity documents for a small/unknown reward, buying an "
             "NFT, or hours of work for points with no announced value. "
-            "When unsure between two verdicts, choose the one that "
+            "A negated requirement is not a requirement: 'no deposit "
+            "required' means the quest is free. When unsure between "
+            "two verdicts, choose the one that "
             "spends less money and time."
         )
         raw = gl.eq_principle.prompt_non_comparative(
